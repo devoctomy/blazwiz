@@ -228,6 +228,30 @@ progress, and signing every device out), as Settings shows it. Render it while i
 | `Profile` | (required) The sync profile's name. |
 | `OnClose` | Called when the dialog closes. |
 
+### FileHistoryPicker and FileHistoryBar
+
+*Sync module.* A synced file's history, for the page that shows the file. `FileHistoryPicker` is a History dropdown
+for the page header: **Current**, then every past version in the bucket, each as its ETag and upload time.
+`FileHistoryBar` goes above the file's content: while a past version is shown, it says which, with **Back to current**
+and **Restore this version**, and it shows any error (such as a version this device can't decrypt).
+
+```razor
+<PageHeader Title="@ViewModel.Name">
+    <FileHistoryPicker Model="ViewModel.History" />
+</PageHeader>
+<FileHistoryBar Model="ViewModel.History" />
+```
+
+| Parameter | Default | What it is |
+|---|---|---|
+| `Model` | (required) | A `FileHistoryViewModel`, owned by your view model and shared by both. |
+| `IdPrefix` | `file-history` | The start of every element id inside, so two on one page don't clash. |
+
+The picker also holds its two dialogs: Save / Don't save / Cancel when a version is picked with unsaved changes, and
+the confirmation before a restore. It is disabled in offline mode, and both show nothing without a data bucket. Your
+view model tells the model which file it's for and shows the version picked: see
+[File history](sync-and-encryption.md#file-history).
+
 ### Argon2idEditor
 
 *Sync module.* The Argon2id settings as fields (memory, iterations, parallelism), with a Benchmark button. It is
