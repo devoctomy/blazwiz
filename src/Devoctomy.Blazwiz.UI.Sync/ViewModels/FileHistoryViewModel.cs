@@ -17,8 +17,8 @@ namespace Devoctomy.Blazwiz.UI.Sync.ViewModels;
 /// are listed (metadata only) each time the dropdown is expanded, and never otherwise. Picking one downloads and
 /// decrypts it, and the page shows <see cref="SelectedContent"/> in place of the file, read only, until it goes back
 /// to the current version. Restoring saves the version's content as the file's new current version. With unsaved
-/// changes on the page, picking a version first asks whether to save them. While the app is offline the dropdown is
-/// disabled; a version already shown can still be restored, as restoring is a local save. A version that cannot be
+/// changes on the page, picking a version first asks whether to save them. While the app is in offline mode the
+/// dropdown is disabled; a version already shown can still be restored, as restoring is a local save. A version that cannot be
 /// decrypted on this device (e.g. under a key it does not hold) is not shown, and the user is told why.
 /// </summary>
 public partial class FileHistoryViewModel : ViewModelBase
@@ -49,7 +49,7 @@ public partial class FileHistoryViewModel : ViewModelBase
     /// Initializes a new instance of the <see cref="FileHistoryViewModel"/> class.
     /// </summary>
     /// <param name="history">Lists, reads and restores the file's versions.</param>
-    /// <param name="connectivity">Says when the app is offline, so the dropdown is disabled.</param>
+    /// <param name="connectivity">Says when the app is in offline mode, so the dropdown is disabled.</param>
     /// <param name="text">The sync UI's text.</param>
     /// <param name="errorText">Describes errors.</param>
     /// <param name="timeProvider">Gives the local time zone the versions' times are shown in.</param>
@@ -75,13 +75,14 @@ public partial class FileHistoryViewModel : ViewModelBase
     public bool IsAvailable => history.IsAvailable && key != null;
 
     /// <summary>
-    /// Gets a value indicating whether the app is offline (offline mode, sync turned off, no network or no credentials),
-    /// so the dropdown is disabled. Before connectivity is first checked it is not.
+    /// Gets a value indicating whether the app is in offline mode, so the dropdown is disabled. Any other reason the app
+    /// cannot reach the bucket (sync turned off, no network, no credentials) leaves it enabled, and listing says why it
+    /// failed.
     /// </summary>
-    public bool IsOffline => connectivity.Status is { IsOnline: false, Reason: not null };
+    public bool IsOffline => connectivity.Status is { Reason: OfflineReason.OfflineMode };
 
     /// <summary>
-    /// Gets what the dropdown says while it is disabled offline, or null.
+    /// Gets what the dropdown says while it is disabled in offline mode, or null.
     /// </summary>
     public string? OfflineText => IsOffline ? text["Sync.History.Offline"].Value : null;
 

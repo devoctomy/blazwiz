@@ -285,8 +285,9 @@ What the user sees:
 - With unsaved changes, picking a version first asks: **Save**, **Don't save** or **Cancel**.
 - **Restore this version** asks to confirm, then saves that version's content as the file's new current version. The
   version it replaces stays in the history, so a restore can be undone the same way.
-- While the app is offline (offline mode, sync turned off, no network or no credentials) the dropdown is disabled,
-  and says why when hovered. A version already shown can still be restored: that's a save on the device.
+- In offline mode the dropdown is disabled, and says why when hovered. A version already shown can still be restored:
+  that's a save on the device. For any other reason the bucket can't be reached (sync turned off, no network, no
+  credentials), the dropdown opens and says why the versions couldn't be listed.
 - A version this device can't decrypt (for example, encrypted with a key it doesn't hold) isn't shown: the bar says it
   can't be opened here, and the current version stays on the page.
 
@@ -302,6 +303,62 @@ Without a data bucket (local development) there is no history, and both componen
 | `GetVersionsAsync(profile, key)` | Every version of the file in the bucket, newest first (`SyncFileVersion`: `VersionId`, `ETag`, `UploadedAt`, `Size`, `IsLatest`, `IsSynced`), without downloading them. |
 | `ReadVersionAsync(version)` | Downloads one and decrypts it with the profile's keys (`SyncFileVersionContent`), or null if the bucket no longer has it. If it can't be decrypted it throws, as reading a file does: `E2eLockedException` for a key this device doesn't hold, `CryptographicException` or `InvalidDataException` for content that isn't the file's. |
 | `RestoreAsync(version)` | Saves its content through the profile's file store, as your own save would. |
+
+### Using it without the control
+
+You don't need the dropdown to use history: inject `ISyncFileHistoryService` into your own view model or service and
+build whatever you like on it (a full-page history list, a "revert last change" button, a compare view). The three
+calls go in order: list, read, restore.
+
+```csharp
+public sealed class DocumentHistory(ISyncFileHistoryService history)
+{
+    public async Task<bool> RestorePreviousAsync(string key)
+    {
+        if (!history.IsAvailable)
+        {
+            return false; // no data bucket, so no history
+        }
+
+        // Metadata only: nothing is downloaded yet.
+        var versions = await history.GetVersionsAsync("documents", key);
+        var previous = versions.FirstOrDefault(v => !v.IsLatest);
+        if (previous == null)
+        {
+            return false;
+        }
+
+        try
+        {
+            // Downloads and decrypts that one version, or null if the bucket no longer has it.
+            var content = await history.ReadVersionAsync(previous);
+            if (content == null)
+            {
+                return false;
+            }
+
+            // Show content.Content to the user here if you like, then save it as the current version.
+            await history.RestoreAsync(content);
+            return true;
+        }
+        catch (Exception ex) when (ex is E2eLockedException or CryptographicException or InvalidDataException)
+        {
+            return false; // a version this device can't decrypt: say so, don't crash
+        }
+    }
+}
+```
+
+A few things to handle yourself, which the control does for you:
+
+- **Errors.** `GetVersionsAsync` and `ReadVersionAsync` call the bucket, so they throw `SyncNetworkException` when it
+  can't be reached; `ReadVersionAsync` throws the decryption errors above. `RestoreAsync` only saves on the device.
+- **Unsaved changes.** A restore replaces the file, so ask about unsaved edits first.
+- **Keep decrypted content in memory.** Don't write a version's content anywhere but through `RestoreAsync`.
+- **Offline mode.** The control is disabled in it; check `IConnectivityService.Status.Reason` for
+  `OfflineReason.OfflineMode` to do the same.
+
+### How a restore works
 
 A restore is an ordinary save: it's encrypted with the profile's current key, works offline, and is uploaded by the
 next sync like any other change. If the file changed on another device meanwhile, the usual conflict handling decides,

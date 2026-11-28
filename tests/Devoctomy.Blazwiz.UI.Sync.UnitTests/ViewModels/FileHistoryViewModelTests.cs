@@ -46,13 +46,11 @@ public class FileHistoryViewModelTests
         Assert.Equal("timeProvider", Assert.Throws<ArgumentNullException>(() => new FileHistoryViewModel(mockHistory.Object, mockConnectivity.Object, testText.Sync, testText.Errors, null!)).ParamName);
     }
 
-    [Theory]
-    [InlineData(OfflineReason.OfflineMode)]
-    [InlineData(OfflineReason.NoNetwork)]
-    public async Task GivenOffline_WhenExpanded_ThenTheDropdownIsDisabledAndNothingIsListed(OfflineReason reason)
+    [Fact]
+    public async Task GivenOfflineMode_WhenExpanded_ThenTheDropdownIsDisabledAndNothingIsListed()
     {
         // Arrange
-        mockConnectivity.SetupGet(x => x.Status).Returns(new ConnectivityStatus { IsOnline = false, Reason = reason });
+        mockConnectivity.SetupGet(x => x.Status).Returns(new ConnectivityStatus { IsOnline = false, Reason = OfflineReason.OfflineMode });
         var sut = CreateSetSut();
 
         // Act
@@ -63,6 +61,44 @@ public class FileHistoryViewModelTests
         Assert.Equal(testText.Sync["Sync.History.Offline"].Value, sut.OfflineText);
         Assert.False(sut.IsOpen);
         Assert.Equal(0, CountListings());
+    }
+
+    [Theory]
+    [InlineData(OfflineReason.SyncDisabled)]
+    [InlineData(OfflineReason.NoNetwork)]
+    [InlineData(OfflineReason.NoCredentials)]
+    [InlineData(OfflineReason.Unreachable)]
+    public async Task GivenAnotherReasonTheAppIsNotOnline_WhenExpanded_ThenTheDropdownIsEnabledAndListsTheVersions(OfflineReason reason)
+    {
+        // Arrange
+        mockConnectivity.SetupGet(x => x.Status).Returns(new ConnectivityStatus { IsOnline = false, Reason = reason });
+        var sut = CreateSetSut();
+
+        // Act
+        await sut.ToggleCommand.ExecuteAsync(null);
+
+        // Assert
+        Assert.False(sut.IsOffline);
+        Assert.Null(sut.OfflineText);
+        Assert.True(sut.IsOpen);
+        Assert.Equal(1, CountListings());
+    }
+
+    [Fact]
+    public async Task GivenTheDropdownExpanded_WhenSyncIsTurnedOff_ThenItStaysOpen()
+    {
+        // Arrange
+        var sut = CreateSetSut();
+        await sut.ToggleCommand.ExecuteAsync(null);
+        var syncOff = new ConnectivityStatus { IsOnline = false, Reason = OfflineReason.SyncDisabled };
+
+        // Act
+        mockConnectivity.SetupGet(x => x.Status).Returns(syncOff);
+        mockConnectivity.Raise(x => x.StatusChanged += null, mockConnectivity.Object, syncOff);
+
+        // Assert
+        Assert.True(sut.IsOpen);
+        Assert.False(sut.IsOffline);
     }
 
     [Fact]
@@ -80,7 +116,7 @@ public class FileHistoryViewModelTests
     }
 
     [Fact]
-    public async Task GivenTheDropdownExpanded_WhenTheAppGoesOfflineAndBackOnline_ThenItClosesIsDisabledAndIsEnabledAgain()
+    public async Task GivenTheDropdownExpanded_WhenOfflineModeIsTurnedOnAndOff_ThenItClosesIsDisabledAndIsEnabledAgain()
     {
         // Arrange
         var sut = CreateSetSut();
@@ -121,7 +157,7 @@ public class FileHistoryViewModelTests
     }
 
     [Fact]
-    public async Task GivenAVersionShown_WhenTheAppGoesOffline_ThenItCanStillBeRestored()
+    public async Task GivenAVersionShown_WhenOfflineModeIsTurnedOn_ThenItCanStillBeRestored()
     {
         // Arrange
         var sut = CreateSetSut();
@@ -241,7 +277,7 @@ public class FileHistoryViewModelTests
     }
 
     [Fact]
-    public async Task GivenOffline_WhenExpanded_ThenItSaysWhyAndListsNothing()
+    public async Task GivenTheBucketUnreachable_WhenExpanded_ThenItSaysWhyAndListsNothing()
     {
         // Arrange
         mockHistory.Setup(x => x.GetVersionsAsync(Profile, Key, It.IsAny<CancellationToken>())).ThrowsAsync(new SyncNetworkException(SyncErrorCodes.RemoteUnreachable));

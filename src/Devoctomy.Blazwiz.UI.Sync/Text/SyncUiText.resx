@@ -421,7 +421,7 @@
     <value>That version is no longer available.</value>
   </data>
   <data name="Sync.History.Offline" xml:space="preserve">
-    <value>History isn't available while you're offline.</value>
+    <value>History isn't available in offline mode.</value>
   </data>
   <data name="Sync.History.Restore" xml:space="preserve">
     <value>Restore this version</value>

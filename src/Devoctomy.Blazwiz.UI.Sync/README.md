@@ -167,9 +167,12 @@ raises `PropertyChanged` for it when it changes, and shows `SelectedContent` (de
 as it may have been restored. The host (`IFileHistoryHost`, usually the page's view model) says whether there are
 unsaved changes, and saves or drops them: with unsaved changes, picking a version first asks Save, Don't save or
 Cancel. Restoring asks to confirm, then saves the version's content as the file's new current version
-(`ISyncFileHistoryService.RestoreAsync`). While the app is offline (`IConnectivityService` gives a reason) the
-dropdown is disabled. A version that can't be decrypted on this device is not shown, and the bar says so. Without a
-data bucket, both show nothing. Text is under `Sync.History.*`.
+(`ISyncFileHistoryService.RestoreAsync`). In offline mode the dropdown is disabled; for any other reason the bucket
+can't be reached, it opens and says why the versions couldn't be listed. A version that can't be decrypted on this
+device is not shown, and the bar says so. Without a data bucket, both show nothing. Text is under `Sync.History.*`.
+
+The components are optional: an app can build its own history UI on `ISyncFileHistoryService` (`GetVersionsAsync`,
+`ReadVersionAsync`, `RestoreAsync`) directly. See the sync and encryption guide's "File history".
 
 ## Versions
 
