@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Nodes;
 
 namespace MyApp.Portal.UITests;
@@ -27,6 +28,7 @@ public class LanguageTests : TestBase
     {
         // Arrange
         await LoginAsync();
+        var signedInMonth = DateTime.Now.ToString("MMMM", CultureInfo.GetCultureInfo("fr-FR"));
         await Page.Locator("#nav-settings").ClickAsync();
         await Expect(Page.Locator("html")).ToHaveAttributeAsync("lang", "en-GB");
 
@@ -37,7 +39,7 @@ public class LanguageTests : TestBase
         await Expect(Page.Locator("html")).ToHaveAttributeAsync("lang", "fr-FR");
         await Expect(Page.Locator("#language-select")).ToHaveValueAsync("fr-FR");
         await GoToAsync("/profile");
-        await Expect(Page.Locator("dd").Nth(1)).ToContainTextAsync("novembre");
+        await Expect(Page.Locator("dd").Nth(1)).ToContainTextAsync(signedInMonth);
         await ScreenshotAsync("French");
 
         await Page.Locator("#nav-settings").ClickAsync();
